@@ -26,7 +26,7 @@ Our current plan is for Board 1 (Host, `192.168.10.1`) to handle the main game, 
 
 ### Weekly Timeline
 
-Our final project presentation and demonstration take place during **Finals Week (December 14, 2026)**[cite: 2]. The schedule below reflects completed milestones and remaining hardware integration tasks through presentation day:
+Our final project presentation and demonstration take place during **Finals Week (December 14, 2026)**. The schedule below reflects completed milestones and remaining hardware integration tasks through presentation day:
 
 | Week | Planned Work | Status |
 | --- | --- | --- |
@@ -81,5 +81,4 @@ For the November 8–23 milestone, we confirmed our exact control hardware, inve
 For the November 24–December 1 milestone, we completed the core gameplay and networking logic in `pong.py` and updated our project schedule for the confirmed **December 14, 2026 (Finals Week)** presentation deadline:
 
 - **Full Match Scoring & Restart Logic (`pong.py`):** Implemented `check_scoring()`, `reset_ball()`, and `reset_match()` so points increment when the ball passes either paddle, the ball re-centers and alternates serve direction after each point, and the match ends at `WINNING_SCORE = 5` with `SW` button restart support.
-- **ADC Deadzone & UDP JSON Serialization (`pong.py`):** Added `read_joystick_axis()` (converting 12-bit ADC values with a neutral deadzone into `-1`, `0`, `1`) along with `encode_input_packet()`, `decode_input_packet()`, `encode_state_packet()`, and automated loopback socket verification tests in `run_self_tests()`.
-- **Schedule Alignment:** Updated the weekly timeline to reflect completed software milestones and allocate December 2–14 for on-board Ox64 Ethernet configuration, display rendering, and final presentation preparation.
+- **ADC Deadzone & UDP JSON Serialization (`pong.py`):** Added `read_joystick_axis()
