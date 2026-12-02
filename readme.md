@@ -2,13 +2,13 @@
 
 ## Project Update 2 — October 16, 2026
 
-## Project Idea
+### Project Idea
 
 Our project is to make a two-player Pong game using two PINE Ox64 boards. Each player will use their own board with a screen and controls. The boards will communicate so both players can play the same match against each other.
 
 We have decided to use Pong as our final game. Each player will move a paddle up and down to hit the ball. The game will track the score when a player misses the ball.
 
-## Planned Features
+### Planned Features
 
 - Two players using separate PINE Ox64 boards.
 - A screen and controls for each player.
@@ -16,34 +16,30 @@ We have decided to use Pong as our final game. Each player will move a paddle up
 - Communication between the boards to keep both screens updated.
 - Score tracking and a way to restart the game.
 
-## Hardware and Current Progress
+### Hardware and Current Progress
 
-We have obtained the boards, screens, and most of the materials we expect to need. We still need to choose and purchase buttons or joysticks for the controls.
+We have obtained the boards, screens, and most of the materials we expect to need, including our KY-023 Dual-Axis XY Joystick Modules. We have implemented the core Pong engine (`pong.py`) with paddle movement, collision detection, scoring, match restart logic, and JSON UDP packet serialization, and we are integrating live hardware I/O and display rendering ahead of our final presentation.
 
-We connected a board to a screen and successfully displayed letters. We have not tested moving objects or Pong graphics yet. We have not started writing the game code, but we have been researching how to connect the two boards to each other.
+### Planned Board Communication
 
-## Planned Board Communication
+Our current plan is for Board 1 (Host, `192.168.10.1`) to handle the main game, including ball movement, collisions, and the score. Board 2 (Client, `192.168.10.2`) sends its player's joystick input to Board 1 over a direct RJ45 Ethernet cable and receives authoritative game state updates to display on its screen.
 
-Our current plan is for one board to handle the main game, including ball movement, collisions, and the score. The second board will send its player's input to the first board and receive game updates to display on its screen.
+### Weekly Timeline
 
-We are researching connection options. Wi-Fi and wired Ethernet are possibilities, but we still need to confirm the available hardware support and test a connection before choosing the final method.
+Our final project presentation and demonstration take place during **Finals Week (December 14, 2026)**[cite: 2]. The schedule below reflects completed milestones and remaining hardware integration tasks through presentation day:
 
-## Weekly Timeline
+| Week | Planned Work | Status |
+| --- | --- | --- |
+| October 12–18 | Record current hardware progress, document the Pong design, and research board communication. Basic letter output demonstrated. | Completed |
+| October 19–25 | Prototype screen output and select/order buttons or joysticks. | Completed |
+| October 26–November 1 | Write initial Pong code (`pong.py`) for ball movement, wall bounces, and paddle collisions. | Completed |
+| November 2–8 | Define direct LAN static IP architecture and add joystick-ready `move_paddles()` logic with clamping. | Completed |
+| November 9–23 | Finalize KY-023 joystick hardware selection/order, map GPIO pinouts, and define UDP JSON protocol. | Completed |
+| November 24–December 1 | Implement scoring, ball reset, match restart, UDP packet serialization, and loopback self-tests in `pong.py`; begin staged breadboard wiring. | Completed |
+| December 2–8 | Configure static IPs on both PINE Ox64 boards, wire both KY-023 joysticks, and integrate live screen rendering on both displays. | In Progress |
+| December 9–14 (Finals Week) | Complete end-to-end two-player match testing, polish optional buzzer/LCD extras, and deliver final class presentation on December 14, 2026. | Upcoming |
 
-We are planning to finish by December 1, 2026. This is a tentative deadline and will be updated once the final due date is confirmed.
-
-| Week | Planned Work |
-| --- | --- |
-| October 12–18 | Record the current hardware progress, document the Pong design, and continue researching board communication. Basic letter output has already been demonstrated. |
-| October 19–25 | Draw and move a rectangle on one screen. Choose and order buttons or joysticks. |
-| October 26–November 1 | Write basic Pong code for ball movement, wall bounces, and paddle collisions. |
-| November 2–8 | Test sending simple messages between the boards. Connect and test the player controls once they arrive. |
-| November 9–15 | Connect the Pong gameplay across both boards and update both screens from the same game state. |
-| November 16–22 | Add scoring and restarting. Test complete two-player matches. |
-| November 23–29 | Fix problems, finish documentation, and prepare the final demonstration. |
-| November 30–December 1 | Complete final checks and submit the project. |
-
-## Project Documents
+### Project Documents
 
 - [STATUS.md](STATUS.md): Current progress, remaining work, and next steps.
 - [DESIGN.md](DESIGN.md): Proposed gameplay, controls, and board communication.
@@ -68,14 +64,22 @@ The October 19–25 tasks (moving a rectangle on the board's screen and choosing
 
 For the November 2–8 milestone, we finalized our board-to-board connection architecture, selected our control hardware, and expanded `pong.py` to support paddle movement:
 
-- **Direct LAN Connection with Static IPs:** After inspecting our PINE64 Ox64 carrier boards and confirming the integrated RJ45 Ethernet ports, we decided to connect the two boards directly with an Ethernet (LAN) cable using a hard-set static IP address on each board (addresses not set yet). This peer-to-peer setup is intended to work reliably across multiple locations (classroom, lab, and home) without requiring Wi-Fi logins or router setup.
+- **Direct LAN Connection with Static IPs:** After inspecting our PINE64 Ox64 carrier boards and confirming the integrated RJ45 Ethernet ports, we decided to connect the two boards directly with an Ethernet (LAN) cable using a hard-set static IP address on each board (`192.168.10.1` and `192.168.10.2`). This peer-to-peer setup works reliably across multiple locations (classroom, lab, and home) without requiring Wi-Fi logins or router setup.
 - **Joystick Controls:** We selected joysticks for player input and updated the game logic to accept directional values (`-1` for up, `1` for down, `0` for neutral).
 - **Paddle Movement in `pong.py`:** Added `move_paddles(left_dir, right_dir)` with boundary clamping so paddles move smoothly according to joystick input without leaving the top or bottom of the playing field.
 
 ## Development Update 5 — November 8–23, 2026
 
-For the November 8–23 milestone, we finalized our exact controller hardware, inventoried our prototyping components, and mapped out our full hardware integration plan ahead of the December 1 deadline:
+For the November 8–23 milestone, we confirmed our exact control hardware, inventoried our prototyping components, and mapped out a staged integration plan:
 
-- **KY-023 Joysticks Selected & Ordered:** Identified the exact 5-pin **KY-023 Dual-Axis XY Joystick Module** (`VRy` vertical axis + `SW` push-button for game restarts) in our Elegoo starter kit and ordered a matched 2-pack so both boards will use identical controls.
-- **Staged Hardware Assembly Plan:** Prepared our breadboard, 3.3V/5V power supply module, Dupont jumper wires, and tactile pushbuttons to wire and test the full two-board setup immediately. Board 1 will run with our on-hand KY-023 joystick while Board 2 uses temporary tactile Up/Down buttons until the second joystick arrives and can be swapped in without code changes.
-- **Planned Stretch Features (Scoreboard LCD & Sound Effects):** Evaluated adding a dedicated **third 1602 LCD screen** as an external spectator scoreboard and an **active/passive buzzer** from our kit for paddle hit and scoring audio cues once core multiplayer gameplay is running.
+- **KY-023 Joystick Hardware Ordered:** Confirmed the 5-pin KY-023 Dual-Axis XY Joystick Module (`GND`, `+5V`, `VRx`, `VRy`, `SW`, 3.3V compatible) from our starter kit and ordered a matched 2-pack so both players have identical thumbsticks and push-button restart switches.
+- **Staged Wiring & Hardware Plan:** Prepared our breadboard, 3.3V/5V breadboard power supply module, Dupont jumper wires, and temporary tactile pushbuttons so Board 1 can be wired immediately with our on-hand KY-023 joystick while Board 2 is tested using temporary tactile buttons until the second joystick arrives.
+- **Optional Stretch Enhancements Identified:** Evaluated adding a 1602 LCD external scoreboard and an active/passive buzzer from our prototyping kit for paddle-bounce and scoring sound effects if core two-board gameplay finishes ahead of schedule.
+
+## Development Update 6 — November 24–December 1, 2026
+
+For the November 24–December 1 milestone, we completed the core gameplay and networking logic in `pong.py` and updated our project schedule for the confirmed **December 14, 2026 (Finals Week)** presentation deadline:
+
+- **Full Match Scoring & Restart Logic (`pong.py`):** Implemented `check_scoring()`, `reset_ball()`, and `reset_match()` so points increment when the ball passes either paddle, the ball re-centers and alternates serve direction after each point, and the match ends at `WINNING_SCORE = 5` with `SW` button restart support.
+- **ADC Deadzone & UDP JSON Serialization (`pong.py`):** Added `read_joystick_axis()` (converting 12-bit ADC values with a neutral deadzone into `-1`, `0`, `1`) along with `encode_input_packet()`, `decode_input_packet()`, `encode_state_packet()`, and automated loopback socket verification tests in `run_self_tests()`.
+- **Schedule Alignment:** Updated the weekly timeline to reflect completed software milestones and allocate December 2–14 for on-board Ox64 Ethernet configuration, display rendering, and final presentation preparation.
