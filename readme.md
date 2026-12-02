@@ -82,3 +82,8 @@ For the November 24–December 1 milestone, we completed the core gameplay and n
 
 - **Full Match Scoring & Restart Logic (`pong.py`):** Implemented `check_scoring()`, `reset_ball()`, and `reset_match()` so points increment when the ball passes either paddle, the ball re-centers and alternates serve direction after each point, and the match ends at `WINNING_SCORE = 5` with `SW` button restart support.
 - **ADC Deadzone & UDP JSON Serialization (`pong.py`):** Added `read_joystick_axis()
+
+
+## Development Update 7 — December 2, 2026
+
+In class today, we didn't bring are stuff to class. Alternatively we went back to are apartment and started working on the project. we are getting everything set up with the two board and working on connecting each to each other and linking the boards. to run at the same time.  Only problem we are running into is that are screen that we currently have is a super small screen which we figured that we might want a bigger one to run the game properly.  
