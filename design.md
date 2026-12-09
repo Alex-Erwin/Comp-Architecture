@@ -70,3 +70,12 @@ We expanded `pong.py` from a movement/collision prototype into a complete statef
   - **Client -> Host (`encode_input_packet`):** `{"dir": -1|0|1, "restart": bool}`
   - **Host -> Client (`encode_state_packet`):** `{"ball_x": int, "ball_y": int, "left_paddle_y": int, "right_paddle_y": int, "left_score": int, "right_score": int, "game_over": bool, "winner": str|null, "event": str|null}`
   - The `event` field (`"paddle_hit"`, `"wall_hit"`, `"score_left"`, `"score_right"`, `"game_over"`) provides clean hooks for optional buzzer sound effects during hardware integration.
+ 
+    ## Development Update — December 2–8, 2026
+
+### Split Runtime Architecture (`pong.py` vs. `run_pong.py`)
+
+To keep game rules testable off-hardware while running efficiently on the PINE Ox64 boards, the software is split into two modules in `~/pong/`:
+
+1. **`pong.py` (Pure Game & Protocol Engine):** Manages field dimensions, ball/paddle kinematics, collision detection, scoring (`WINNING_SCORE = 5`), JSON UDP packet encoding/decoding (`port 5005`), and headless unit self-tests.
+2. **`run_pong.py` (Ox64 Hardware & Display Runner):** Handles non-blocking UDP socket polling between Board 1 (host/authoritative state) and Board 2 (client paddle input/state mirror), reads 3.3V KY-023 joystick axes/buttons, and renders the live frame buffer to each board's display.
