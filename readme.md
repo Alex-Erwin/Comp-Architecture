@@ -87,3 +87,30 @@ For the November 24–December 1 milestone, we completed the core gameplay and n
 ## Development Update 7 — December 2, 2026
 
 In class today, we didn't bring are stuff to class. Alternatively we went back to are apartment and started working on the project. we are getting everything set up with the two board and working on connecting each to each other and linking the boards. to run at the same time.  Only problem we are running into is that are screen that we currently have is a super small screen which we figured that we might want a bigger one to run the game properly.  
+
+## Development Update 8 — December 2–8, 2026 (HW11: Core System Integration)
+
+For the December 2–8 milestone, we moved from standalone simulation to hardware-ready execution across the two PINE Ox64 boards (`debian@jellyfisher`):
+
+- **Separated Engine & Hardware Runner (`pong.py` & `run_pong.py`):** Refactored the core Pong physics, scoring (`WINNING_SCORE = 5`), alternating serve resets, and UDP JSON packet codec into `pong.py`, and built `run_pong.py` (~11 KB) to drive display rendering, joystick polling, and peer-to-peer UDP socket loops on the Ox64 boards.
+- **Two-Board Network & Input Verification:** Tested UDP packet exchange and verified 3.3V KY-023 joystick deadzone filtering (`VRy`) and `SW` restart button input handling.
+
+### Outstanding Final Polish Before Presentation (December 14, 2026)
+
+1. **Finish Hardware Wiring:** Complete the final physical wiring for both KY-023 joysticks, displays, and power connections across the two boards so everything is secured and ready for live play.
+2. **School Wi-Fi Configuration:** Figure out and configure how to connect both PINE Ox64 boards to the school Wi-Fi network (handling campus authentication/network restrictions or fallback connection setup) for the classroom demo.
+
+## Weekly Timeline
+
+Our confirmed final presentation and live demonstration date is **December 14, 2026 (Finals Week)**.
+
+| Week | Planned Work | Status |
+| --- | --- | --- |
+| October 12–18 | Record current hardware progress, document Pong design, and research board communication. | Completed |
+| October 19–25 | Draw and move a rectangle on one screen; select player controls. | Completed |
+| October 26–November 1 | Write basic Pong physics code (`pong.py`) for ball movement and collisions. | Completed |
+| November 2–8 | Design static IP LAN communication and verify initial board output. | Completed |
+| November 9–23 | Finalize KY-023 joystick hardware, inventory breadboard parts, and map staged wiring. | Completed |
+| November 24–December 1 | Implement full scoring, ball reset, match restart, UDP packet schema, and self-tests. | Completed |
+| December 2–8 (HW11) | Deploy `pong.py` and `run_pong.py` on Ox64 boards and verify core two-board gameplay. | Completed |
+| December 9–14 (Finals Week) | Finish wiring and configure school Wi-Fi connectivity ahead of the final presentation. | In Progress |
