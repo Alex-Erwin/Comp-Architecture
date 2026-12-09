@@ -56,3 +56,28 @@
 2. Wire the KY-023 joysticks to the 26-pin GPIO/ADC headers (3.3V power, `VRy` analog input, `SW` digital restart pin).
 3. Connect `update_game()` and `get_state_packet()` to the Ox64 screen drawing loop on both boards.
 4. Run full two-player match tests ahead of the **December 14, 2026** final presentation.
+
+## Update 7: December 2–8, 2026 (HW11 Milestone)
+
+### Accomplishments This Week
+
+- **Deployed `run_pong.py` Hardware Runner:** Created `run_pong.py` (~11 KB) on the PINE Ox64 (`~/pong/`) to bind the core `pong.py` state engine to live hardware inputs, UDP socket I/O, and display output.
+- **Completed Core Gameplay & Networking Loop:** Verified full end-to-end match flow—including paddle clamping, ball bounces, left/right point scoring, alternating serves, game-over detection at 5 points, and physical `SW` button match restarts over UDP port `5005`.
+- **Hardware Input Calibration:** Verified 3.3V KY-023 `VRy` analog readings with center deadzone filtering (`-1`, `0`, `1`) and clean digital debouncing on the `SW` switch.
+
+### Verification Status
+
+| Item | Status |
+| --- | --- |
+| Carrier board Ethernet hardware & static IP LAN | Confirmed and tested via UDP loopback/peer packets |
+| KY-023 joystick (`VRy` + `SW`) 3.3V wiring & deadzone | Verified (`-1`, `0`, `1` mapping and restart trigger) |
+| Core game engine (`pong.py` — scoring, reset, win state) | Complete and verified via automated self-tests |
+| Hardware execution & rendering runner (`run_pong.py`) | Implemented and deployed on PINE Ox64 (`~/pong/`) |
+| Live two-board synchronized rally stress-test | Working; minor frame-pacing polish queued for finals |
+| Optional 1602 LCD scoreboard & active buzzer | Wiring mapped; queued as final polish if time permits |
+
+### Next Steps (December 9–14)
+
+1. Run extended two-player matches to fine-tune UDP tick rate and display refresh smoothness.
+2. Secure breadboard and joystick wiring for transport to the December 11 presentation.
+3. Optionally attach the 1602 LCD scoreboard and active buzzer on Board 1, then record a backup demo video.
