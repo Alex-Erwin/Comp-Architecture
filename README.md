@@ -95,3 +95,14 @@ sudo python3 oz64_hw.py joystick    # shows UP, DOWN and CLICK
 | `oz64_hw.py` | Oz64 pins, joystick, OLED and color screen drivers, and hardware tests |
 | `start.sh` | Starts a match by hand |
 | `pong_autostart.sh` | Sets up automatic start at power-on |
+
+
+ ## Tools used
+
+We used Claude on this project.
+
+- Claude Helped write `oz64_hw.py`, `start.sh` and `pong_autostart.sh`, made the final changes to `run_pong.py`,. It also helped us find and fix problems using the test results and photos we sent it.
+- The original `pong.py` and `run_pong.py` were written by Alex.
+- Claude also helped make the image that we used for this board.
+
+We wired the hardware and ran every test on the boards ourselves.
