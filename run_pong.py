@@ -233,46 +233,6 @@ class TerminalDisplay:
         sys.stdout.flush()
 
 
-# ---------------------------- Optional Buzzer ----------------------------
-
-class Buzzer:
-    def __init__(self, chip_path=None, line=-1):
-        self._req = None
-        self._line = line
-        self._off_at = 0.0
-        if chip_path and line >= 0:
-            import gpiod
-            from gpiod.line import Direction, Value
-
-            self._req = gpiod.request_lines(
-                chip_path,
-                consumer="pong-buzzer",
-                config={line: gpiod.LineSettings(direction=Direction.OUTPUT, output_value=Value.INACTIVE)},
-            )
-
-    def trigger(self, duration=0.05):
-        if self._req is None:
-            return
-        from gpiod.line import Value
-
-        self._req.set_value(self._line, Value.ACTIVE)
-        self._off_at = time.monotonic() + duration
-
-    def update(self):
-        if self._req is not None and self._off_at > 0 and time.monotonic() >= self._off_at:
-            from gpiod.line import Value
-
-            self._req.set_value(self._line, Value.INACTIVE)
-            self._off_at = 0.0
-
-    def close(self):
-        if self._req is not None:
-            from gpiod.line import Value
-
-            self._req.set_value(self._line, Value.INACTIVE)
-            self._req.release()
-
-
 # ---------------------------- Main Loops ----------------------------
 
 def run_host(args, inp, disp, buzzer):
