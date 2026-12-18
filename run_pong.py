@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Two-board Pong runner for PINE64 Ox64 (Host = Board 1, Client = Board 2)."""
+"""Two-board Pong runner for PINE64 Oz64 (Host = Board 1, Client = Board 2)."""
 
 import argparse
 import glob
 import json
+import os
 import select
+import signal
 import socket
 import sys
 import termios
@@ -14,10 +16,7 @@ import tty
 from pong import (
     BALL_SIZE,
     HEIGHT,
-    LEFT_PADDLE_X,
     PADDLE_HEIGHT,
-    PADDLE_WIDTH,
-    RIGHT_PADDLE_X,
     WIDTH,
     PongGame,
 )
@@ -39,8 +38,11 @@ class KeyboardInput:
     def read(self):
         now = time.monotonic()
         restart = False
-        while select.select([sys.stdin], [], [], 0)[0]:
-            ch = sys.stdin.read(1).lower()
+        # os.read (not sys.stdin.read) so queued key presses are never left in a buffer
+        while select.select([self.fd], [], [], 0)[0]:
+            ch = os.read(self.fd, 1).decode("ascii", "ignore").lower()
+            if not ch:
+                break
             if ch == "w":
                 self._dir = -1
                 self._dir_until = now + 0.18
@@ -57,6 +59,31 @@ class KeyboardInput:
 
     def close(self):
         termios.tcsetattr(self.fd, termios.TCSADRAIN, self.old_settings)
+
+
+class StickPlusKeyboard:
+    """Joystick or buttons, with W/S/R/Q still working when a terminal is attached."""
+
+    def __init__(self, device):
+        self.device = device
+        self.keys = KeyboardInput() if sys.stdin.isatty() else None
+
+    @property
+    def quit_requested(self):
+        return self.keys is not None and self.keys.quit_requested
+
+    def read(self):
+        direction, restart = self.device.read()
+        if self.keys:
+            key_dir, key_restart = self.keys.read()
+            direction = direction or key_dir
+            restart = restart or key_restart
+        return direction, restart
+
+    def close(self):
+        if self.keys:
+            self.keys.close()
+        self.device.close()
 
 
 class SarAdcInput:
@@ -159,7 +186,7 @@ class GpioButtonInput:
 # ---------------------------- Display Drivers ----------------------------
 
 class TerminalDisplay:
-    """ASCII renderer for testing over SSH before wiring the OLED."""
+    """ASCII renderer for testing over SSH."""
 
     COLS = 64
     ROWS = 20
@@ -204,63 +231,6 @@ class TerminalDisplay:
     def close(self):
         sys.stdout.write("\033[?25h\n")
         sys.stdout.flush()
-
-
-class OledDisplay:
-    """128x64 I2C SSD1306 OLED renderer using luma.oled."""
-
-    def __init__(self, i2c_bus=1, i2c_addr=0x3C):
-        from luma.core.interface.serial import i2c
-        from luma.oled.device import ssd1306
-
-        serial = i2c(port=i2c_bus, address=i2c_addr)
-        self.device = ssd1306(serial, width=128, height=64)
-
-    def render(self, game, status_text=""):
-        from luma.core.render import canvas
-
-        header_h = 10
-        court_h = 64 - header_h
-
-        def sx(x):
-            return int(x * 128 // WIDTH)
-
-        def sy(y):
-            return header_h + int(y * court_h // HEIGHT)
-
-        with canvas(self.device) as draw:
-            # Top score bar
-            draw.text((2, 0), f"P1:{game.score_left}", fill="white")
-            draw.text((92, 0), f"P2:{game.score_right}", fill="white")
-            draw.line((0, header_h - 1, 127, header_h - 1), fill="white")
-
-            # Dashed center net
-            for y in range(header_h + 1, 64, 6):
-                draw.line((64, y, 64, min(63, y + 2)), fill="white")
-
-            # Paddles
-            pw = max(2, sx(PADDLE_WIDTH))
-            ph = max(6, int(PADDLE_HEIGHT * court_h // HEIGHT))
-            lx = sx(LEFT_PADDLE_X)
-            rx = sx(RIGHT_PADDLE_X)
-            ly = sy(game.left_paddle_y)
-            ry = sy(game.right_paddle_y)
-            draw.rectangle((lx, ly, lx + pw, ly + ph), fill="white")
-            draw.rectangle((rx, ry, rx + pw, ry + ph), fill="white")
-
-            # Ball
-            bs = max(3, sx(BALL_SIZE))
-            bx = sx(game.ball_x)
-            by = sy(game.ball_y)
-            draw.rectangle((bx, by, bx + bs, by + bs), fill="white")
-
-            if game.state == "game_over":
-                draw.rectangle((18, 22, 110, 48), fill="black", outline="white")
-                draw.text((34, 26), f"{game.winner} WINS!", fill="white")
-                draw.text((26, 37), "Press Restart", fill="white")
-
-    def close(self):
-        self.device.clear()
 
 
 # ---------------------------- Optional Buzzer ----------------------------
@@ -350,10 +320,16 @@ def run_host(args, inp, disp, buzzer):
                     p2_dir = 0
                 status = "HOST SOLO"
             else:
-                connected = (time.monotonic() - last_p2_rx) < 2.0
+                connected = last_p2_rx > 0 and (time.monotonic() - last_p2_rx) < 2.0
+                if not connected:
+                    p2_dir = 0
                 status = "HOST LINKED" if connected else f"WAIT P2 ({args.peer_ip})"
 
-            events = game.step(p1_dir, p2_dir, restart=(p1_restart or p2_restart))
+            # The ball waits until both boards are connected
+            if args.solo or connected:
+                events = game.step(p1_dir, p2_dir, restart=(p1_restart or p2_restart))
+            else:
+                events = []
             p2_restart = False
 
             if "score_left" in events or "score_right" in events:
@@ -412,7 +388,7 @@ def run_client(args, inp, disp):
                 except (ValueError, KeyError):
                     continue
 
-            connected = (time.monotonic() - last_host_rx) < 2.0
+            connected = last_host_rx > 0 and (time.monotonic() - last_host_rx) < 2.0
             status = "CLIENT LINKED" if connected else f"WAIT HOST ({args.peer_ip})"
             disp.render(game, status_text=status)
 
@@ -424,16 +400,14 @@ def run_client(args, inp, disp):
 
 
 def build_args():
-    p = argparse.ArgumentParser(description="Two-Board Ox64 Pong Runner")
+    p = argparse.ArgumentParser(description="Two-Board Oz64 Pong Runner")
     p.add_argument("--mode", choices=["host", "client"], required=True)
     p.add_argument("--peer-ip", default=None, help="IP of the other board")
     p.add_argument("--port", type=int, default=5005)
     p.add_argument("--fps", type=int, default=30)
     p.add_argument("--solo", action="store_true", help="Host-only test mode with AI Player 2")
-    p.add_argument("--display", choices=["terminal", "oled"], default="terminal")
-    p.add_argument("--i2c-bus", type=int, default=1)
-    p.add_argument("--i2c-addr", default="0x3c")
-    p.add_argument("--input", choices=["keyboard", "saradc", "gpio"], default="keyboard")
+    p.add_argument("--display", choices=["terminal", "tft", "oled"], default="terminal")
+    p.add_argument("--input", choices=["keyboard", "joystick", "buttons", "saradc", "gpio"], default="keyboard")
     p.add_argument("--adc-channel", type=int, default=1)
     p.add_argument("--gpio-chip", default="/dev/gpiochip0")
     p.add_argument("--up-line", type=int, default=10)
@@ -441,6 +415,11 @@ def build_args():
     p.add_argument("--sw-line", type=int, default=-1)
     p.add_argument("--buzzer-chip", default="/dev/gpiochip0")
     p.add_argument("--buzzer-line", type=int, default=-1)
+    p.add_argument("--spi-hz", type=int, default=8_000_000)
+    p.add_argument("--spi-mode", type=int, choices=[0, 3], default=0)
+    p.add_argument("--no-invert", action="store_true", help="TFT: use if colors look like a negative")
+    p.add_argument("--flip", action="store_true", help="turn the picture upside down")
+    p.add_argument("--joy-invert", action="store_true", help="swap joystick up and down")
     args = p.parse_args()
     if args.peer_ip is None:
         args.peer_ip = "192.168.10.2" if args.mode == "host" else "192.168.10.1"
@@ -450,7 +429,44 @@ def build_args():
 def main():
     args = build_args()
 
-    if args.input == "keyboard":
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
+
+    # The screen is set up first. If it fails, the game still runs in the terminal.
+    disp = None
+    if args.display == "tft":
+        import oz64_hw
+        try:
+            disp = oz64_hw.TftDisplay(oz64_hw.Tft(
+                args.spi_hz, args.spi_mode, invert=not args.no_invert, flip=args.flip))
+        except (oz64_hw.HardwareError, OSError) as e:
+            if not sys.stdout.isatty():
+                sys.exit(f"Screen failed: {e}")
+            print(f"Screen failed: {e}\nUsing the terminal instead.")
+            time.sleep(3)
+    elif args.display == "oled":
+        import oz64_hw
+        try:
+            panel = oz64_hw.OledPanel(flip=args.flip)
+            # The game shows on the OLED and, over SSH, in the terminal too
+            disp = oz64_hw.OledDisplay(panel, TerminalDisplay() if sys.stdout.isatty() else None)
+        except (oz64_hw.HardwareError, OSError) as e:
+            if not sys.stdout.isatty():
+                sys.exit(f"OLED failed: {e}")
+            print(f"OLED failed: {e}\nUsing only the terminal.")
+            time.sleep(3)
+
+    if args.input in ("joystick", "buttons"):
+        import oz64_hw
+        try:
+            inp = StickPlusKeyboard(oz64_hw.JoystickInput(args.joy_invert)
+                                    if args.input == "joystick" else oz64_hw.ButtonInput())
+        except (oz64_hw.HardwareError, OSError) as e:
+            if not sys.stdin.isatty():
+                sys.exit(f"Controls failed: {e}")
+            print(f"Controls failed: {e}\nUsing the keyboard instead.")
+            time.sleep(3)
+            inp = KeyboardInput()
+    elif args.input == "keyboard":
         inp = KeyboardInput()
     elif args.input == "saradc":
         inp = SarAdcInput(
@@ -461,9 +477,7 @@ def main():
     else:
         inp = GpioButtonInput(args.gpio_chip, args.up_line, args.down_line, args.sw_line)
 
-    if args.display == "oled":
-        disp = OledDisplay(i2c_bus=args.i2c_bus, i2c_addr=int(args.i2c_addr, 16))
-    else:
+    if disp is None:
         disp = TerminalDisplay()
 
     buzzer = Buzzer(args.buzzer_chip, args.buzzer_line) if args.mode == "host" else Buzzer()
